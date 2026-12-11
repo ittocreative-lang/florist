@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+
+
+# Uploaded files - handled separately during deployment
+/public/uploads/*
+!/public/uploads/.gitkeep

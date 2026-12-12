@@ -309,10 +309,18 @@ export default function KatalogPage() {
               </p>
             </div>
           ) : detailProduct ? (
-            <ProductDetail
-              product={detailProduct}
-              onBack={handleBackToCatalog}
-            />
+<ProductDetail
+  product={detailProduct}
+  onBack={handleBackToCatalog}
+  relatedProducts={products
+    .filter(
+      (item) =>
+        item.category?.id === detailProduct.category?.id &&
+        item.id !== detailProduct.id
+    )
+    .slice(0, 4)}
+  onProductClick={handleProductClick}
+/>
           ) : (
             <div className="rounded-2xl border border-[#FEE2E2] bg-white p-10 text-center">
               <p className="text-xl font-semibold text-gray-800">

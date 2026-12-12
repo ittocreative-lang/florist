@@ -5,8 +5,17 @@ import { Bell, Search, UserCircle } from "lucide-react";
 
 export default function Header({ name }: { name: string }) {
   return (
-    <header className="flex h-[76px] w-full items-center justify-between border-b border-gray-200 bg-white pl-[76px] pr-4 sm:pr-6 md:pl-6 lg:pr-9">
-
+    <header
+      className="
+        sticky top-0 z-50
+        flex h-[76px] w-full shrink-0
+        items-center justify-between
+        border-b border-gray-200
+        bg-white
+        pl-[76px] pr-4
+        sm:pr-6 md:pl-6 lg:pr-9
+      "
+    >
       {/* INFORMASI ADMIN */}
       <div className="min-w-0">
         <p className="text-xs text-gray-400">

@@ -3,51 +3,40 @@ import { Flower2, Heart, MapPin } from "lucide-react";
 
 const features = [
   {
-    title: "Bunga Berkualitas",
-    description: "Pilihan bunga yang indah dan berkesan untuk setiap momen.",
+    title: "Pilihan Bunga Beragam",
+    description: "Temukan bunga yang sesuai untuk setiap momen spesial.",
     icon: Flower2,
   },
   {
-    title: "Dibuat dengan Cinta",
-    description: "Setiap rangkaian dibuat dengan penuh perhatian.",
+    title: "Rangkaian Istimewa",
+    description: "Dirangkai dengan detail agar tampil cantik dan berkesan.",
     icon: Heart,
   },
   {
-    title: "Banyak Pilihan Cabang",
-    description: "Pilih cabang yang paling sesuai dengan lokasi Anda.",
+    title: "Pilihan Cabang",
+    description: "Pesan melalui cabang yang paling dekat dengan Anda.",
     icon: MapPin,
   },
 ];
 
 export default function Features() {
   return (
-    <section className="border-b border-red-100 bg-white">
-      <div className="mx-auto grid max-w-7xl grid-cols-3 gap-2 px-3 py-5 sm:gap-6 sm:px-6 sm:py-8 lg:px-8">
+    <section className="border-b border-gray-100 bg-white">
+      <div className="mx-auto grid max-w-7xl grid-cols-3 gap-3 px-4 py-7 sm:gap-8 sm:px-6 sm:py-9 lg:px-8">
         {features.map((feature) => {
           const Icon = feature.icon;
 
           return (
             <div
               key={feature.title}
-              className="
-                flex flex-col items-center justify-start
-                gap-2 text-center
-                sm:flex-row sm:items-center sm:gap-4 sm:text-left
-              "
+              className="flex flex-col items-center gap-3 text-center sm:flex-row sm:items-center sm:gap-4 sm:text-left"
             >
-              <div
-                className="
-                  flex h-9 w-9 shrink-0 items-center justify-center
-                  rounded-full bg-[#FEE2E2] text-[#DC2626]
-                  sm:h-12 sm:w-12
-                "
-              >
-                <Icon size={22} strokeWidth={1.7} className="sm:hidden" />
-                <Icon size={26} strokeWidth={1.7} className="hidden sm:block" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F8F3F3] text-[#DC626D] sm:h-12 sm:w-12">
+                <Icon size={22} strokeWidth={1.6} />
               </div>
 
               <div className="min-w-0">
-                <h2 className="text-[12px] font-semibold leading-tight text-gray-800 sm:text-sm">
+                <h2 className="text-[11px] font-semibold leading-tight text-[#304A66] sm:text-sm">
                   {feature.title}
                 </h2>
 

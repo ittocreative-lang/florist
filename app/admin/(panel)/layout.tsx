@@ -5,6 +5,7 @@ import { Open_Sans } from "next/font/google";
 import { getSession } from "@/lib/auth";
 import Sidebar from "@/components/admin/Sidebar";
 import Header from "@/components/admin/Header";
+import { connection } from "next/server";
 
 const openSans = Open_Sans({
   subsets: ["latin"],
@@ -39,15 +40,19 @@ async function ProtectedPanel({
     <div className={`${openSans.className} min-h-screen bg-[#f7f7f9]`}>
       <Sidebar />
 
-      <main className="min-h-screen min-w-0 overflow-x-hidden md:ml-[260px]">
-        <Header
-          name={
-            typeof session.name === "string"
-              ? session.name
-              : "Administrator Pusat"
-          }
-        />
+      <main className="relative min-h-screen min-w-0 overflow-x-clip md:ml-[260px]">
+        {/* HEADER STICKY */}
+        <div className="sticky top-0 z-50">
+          <Header
+            name={
+              typeof session.name === "string"
+                ? session.name
+                : "Administrator Pusat"
+            }
+          />
+        </div>
 
+        {/* KONTEN HALAMAN */}
         <div className="min-w-0 w-full">
           {children}
         </div>

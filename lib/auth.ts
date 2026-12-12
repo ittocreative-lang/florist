@@ -1,6 +1,7 @@
 
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 const secret = new TextEncoder().encode(
   process.env.AUTH_SECRET
@@ -35,6 +36,9 @@ export async function createSession(user: {
 }
 
 export async function getSession() {
+  // Pastikan proses ini berjalan saat request, bukan prerendering
+  await connection();
+
   const cookieStore = await cookies();
   const token = cookieStore.get("florist_session")?.value;
 
@@ -42,7 +46,6 @@ export async function getSession() {
 
   try {
     const { payload } = await jwtVerify(token, secret);
-
     return payload;
   } catch {
     return null;

@@ -1,5 +1,7 @@
 
 import Link from "next/link";
+import { connection } from "next/server";
+
 import {
   Store,
   Flower2,
@@ -12,10 +14,13 @@ import {
   Package,
   CheckCircle2,
 } from "lucide-react";
+
 import { prisma } from "@/lib/prisma";
 
-
 export default async function DashboardPage() {
+  // Mencegah query database dijalankan saat prerender build
+  await connection();
+
   const [
     totalCabang,
     cabangAktif,
@@ -27,11 +32,23 @@ export default async function DashboardPage() {
     totalPenempatan,
   ] = await Promise.all([
     prisma.branch.count(),
-    prisma.branch.count({ where: { isActive: true } }),
+
+    prisma.branch.count({
+      where: { isActive: true },
+    }),
+
     prisma.product.count(),
-    prisma.product.count({ where: { isActive: true } }),
+
+    prisma.product.count({
+      where: { isActive: true },
+    }),
+
     prisma.category.count(),
-    prisma.category.count({ where: { isActive: true } }),
+
+    prisma.category.count({
+      where: { isActive: true },
+    }),
+
     prisma.branchProduct.count({
       where: {
         isAvailable: true,
@@ -39,6 +56,7 @@ export default async function DashboardPage() {
         branch: { isActive: true },
       },
     }),
+
     prisma.branchProduct.count(),
   ]);
 
@@ -99,6 +117,7 @@ export default async function DashboardPage() {
           <h1 className="text-xl font-bold text-gray-800 sm:text-2xl">
             Dashboard Overview
           </h1>
+
           <p className="mt-1 text-sm text-gray-500">
             Ringkasan manajemen seluruh cabang florist.
           </p>
@@ -121,7 +140,9 @@ export default async function DashboardPage() {
               className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md sm:p-6"
             >
               <div className="flex items-center justify-between">
-                <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${item.color}`}>
+                <div
+                  className={`flex h-11 w-11 items-center justify-center rounded-xl ${item.color}`}
+                >
                   <Icon size={22} />
                 </div>
 
@@ -156,6 +177,7 @@ export default async function DashboardPage() {
               <h3 className="font-semibold text-gray-800">
                 Manajemen Florist
               </h3>
+
               <p className="text-xs text-gray-400 sm:text-sm">
                 Pusat pengelolaan bisnis dan produk.
               </p>
@@ -178,10 +200,12 @@ export default async function DashboardPage() {
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
             <div className="flex items-center gap-3 rounded-xl border border-gray-100 p-4">
               <MapPin size={20} className="text-blue-500" />
+
               <div>
                 <p className="text-xs text-gray-400">
                   Cabang Tidak Aktif
                 </p>
+
                 <p className="font-semibold text-gray-800">
                   {totalCabang - cabangAktif} cabang
                 </p>
@@ -190,10 +214,12 @@ export default async function DashboardPage() {
 
             <div className="flex items-center gap-3 rounded-xl border border-gray-100 p-4">
               <Package size={20} className="text-rose-500" />
+
               <div>
                 <p className="text-xs text-gray-400">
                   Penempatan Produk
                 </p>
+
                 <p className="font-semibold text-gray-800">
                   {totalPenempatan} penempatan
                 </p>
@@ -202,10 +228,12 @@ export default async function DashboardPage() {
 
             <div className="flex items-center gap-3 rounded-xl border border-gray-100 p-4 sm:col-span-2">
               <CheckCircle2 size={20} className="text-green-500" />
+
               <div>
                 <p className="text-xs text-gray-400">
                   Produk Aktif di Cabang
                 </p>
+
                 <p className="font-semibold text-gray-800">
                   {produkTersedia} penempatan tersedia
                 </p>

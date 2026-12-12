@@ -1,6 +1,7 @@
 export interface CatalogCategory {
-  id: string;
+  id: string | number;
   name: string;
+  slug: string;
 }
 
 export interface CatalogBranch {

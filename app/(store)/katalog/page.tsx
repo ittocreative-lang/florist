@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 import CatalogHeader from "@/components/katalog/CatalogHeader";
 import CatalogSidebar from "@/components/katalog/CatalogSidebar";
@@ -14,18 +15,22 @@ import type {
   CatalogProduct,
 } from "@/components/katalog/types";
 
-export default function KatalogPage() {
-  const [products, setProducts] = useState<CatalogProduct[]>([]);
-  const [selectedProductSlug, setSelectedProductSlug] = useState("");
+function KatalogPageContent() {
+  const searchParams = useSearchParams();
 
-  // Menandakan URL sudah selesai dibaca
+  const [products, setProducts] = useState<CatalogProduct[]>([]);
+  const [categories, setCategories] = useState<CatalogCategory[]>([]);
+
+  const [selectedProductSlug, setSelectedProductSlug] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("");
+
   const [urlReady, setUrlReady] = useState(false);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
 
   const [detailProduct, setDetailProduct] =
     useState<CatalogProduct | null>(null);
 
   const [search, setSearch] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [sort, setSort] = useState("default");
@@ -34,26 +39,70 @@ export default function KatalogPage() {
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [error, setError] = useState("");
 
-  // Drawer filter mobile
   const [filterOpen, setFilterOpen] = useState(false);
 
-  // Sinkronisasi URL
-  useEffect(() => {
-    const syncUrl = () => {
-      const params = new URLSearchParams(window.location.search);
-      setSelectedProductSlug(params.get("produk") || "");
-      setUrlReady(true);
-    };
+  const categorySlug = searchParams.get("kategori") || "";
+  const productSlug = searchParams.get("produk") || "";
 
-    syncUrl();
-    window.addEventListener("popstate", syncUrl);
+  // AMBIL MASTER KATEGORI
+  useEffect(() => {
+    let active = true;
+
+    async function loadCategories() {
+      try {
+        const response = await fetch("/api/public/kategori", {
+          cache: "no-store",
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(
+            result.message || "Gagal mengambil kategori."
+          );
+        }
+
+        if (active) {
+          setCategories(result.data || []);
+        }
+      } catch (err) {
+        console.error("Gagal memuat kategori:", err);
+      } finally {
+        if (active) {
+          setCategoriesLoaded(true);
+        }
+      }
+    }
+
+    loadCategories();
 
     return () => {
-      window.removeEventListener("popstate", syncUrl);
+      active = false;
     };
   }, []);
 
-  // Mengambil seluruh katalog
+  // SINKRONISASI URL
+  useEffect(() => {
+    if (!categoriesLoaded) return;
+
+    const category = categories.find(
+      (item) => item.slug === categorySlug
+    );
+
+    setSelectedCategory(
+      category ? String(category.id) : ""
+    );
+
+    setSelectedProductSlug(productSlug);
+    setUrlReady(true);
+  }, [
+    categories,
+    categoriesLoaded,
+    categorySlug,
+    productSlug,
+  ]);
+
+  // AMBIL SELURUH PRODUK
   useEffect(() => {
     let active = true;
 
@@ -86,7 +135,9 @@ export default function KatalogPage() {
           );
         }
       } finally {
-        if (active) setLoadingProducts(false);
+        if (active) {
+          setLoadingProducts(false);
+        }
       }
     }
 
@@ -97,10 +148,11 @@ export default function KatalogPage() {
     };
   }, []);
 
-  // Mengambil detail produk
+  // AMBIL DETAIL PRODUK
   useEffect(() => {
     if (!selectedProductSlug) {
       setDetailProduct(null);
+      setLoadingDetail(false);
       return;
     }
 
@@ -139,7 +191,9 @@ export default function KatalogPage() {
           );
         }
       } finally {
-        if (active) setLoadingDetail(false);
+        if (active) {
+          setLoadingDetail(false);
+        }
       }
     }
 
@@ -150,7 +204,7 @@ export default function KatalogPage() {
     };
   }, [selectedProductSlug]);
 
-  // Kunci scroll saat drawer terbuka
+  // KUNCI SCROLL DRAWER MOBILE
   useEffect(() => {
     if (!filterOpen) return;
 
@@ -162,48 +216,70 @@ export default function KatalogPage() {
     };
   }, [filterOpen]);
 
-  // Update URL
-  function updateUrl(productSlug = "") {
-    const url = productSlug
-      ? `/katalog?produk=${encodeURIComponent(productSlug)}`
+  // UPDATE URL PRODUK
+  function updateProductUrl(slug = "") {
+    const params = new URLSearchParams();
+
+    if (slug) {
+      params.set("produk", slug);
+    }
+
+    const url = params.toString()
+      ? `/katalog?${params.toString()}`
       : "/katalog";
 
     window.history.pushState({}, "", url);
-    setSelectedProductSlug(productSlug);
+    setSelectedProductSlug(slug);
   }
 
-  // Klik produk
+  // KLIK PRODUK
   function handleProductClick(product: CatalogProduct) {
     setFilterOpen(false);
-    updateUrl(product.slug);
+    updateProductUrl(product.slug);
     setDetailProduct(null);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
 
-  // Kembali ke katalog
-  function handleBackToCatalog() {
-    updateUrl("");
-    setDetailProduct(null);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  // Kategori dari seluruh produk
-  const categories: CatalogCategory[] = useMemo(() => {
-    const map = new Map<string, CatalogCategory>();
-
-    products.forEach((product) => {
-      if (product.category?.id && product.category.name) {
-        map.set(product.category.id, {
-          id: product.category.id,
-          name: product.category.name,
-        });
-      }
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
     });
+  }
 
-    return Array.from(map.values());
-  }, [products]);
+  // KEMBALI KE KATALOG
+  function handleBackToCatalog() {
+    updateProductUrl("");
+    setDetailProduct(null);
 
-  // Filter dan pencarian
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+  }
+
+  // PILIH KATEGORI
+  function handleCategoryChange(categoryId: string) {
+    setSelectedCategory(categoryId);
+    setSelectedProductSlug("");
+    setDetailProduct(null);
+    setFilterOpen(false);
+
+    const category = categories.find(
+      (item) => String(item.id) === categoryId
+    );
+
+    const params = new URLSearchParams();
+
+    if (category) {
+      params.set("kategori", category.slug);
+    }
+
+    const url = params.toString()
+      ? `/katalog?${params.toString()}`
+      : "/katalog";
+
+    window.history.pushState({}, "", url);
+  }
+
+  // FILTER DAN PENCARIAN PRODUK
   const filteredProducts = useMemo(() => {
     let result = [...products];
 
@@ -217,7 +293,8 @@ export default function KatalogPage() {
 
     if (selectedCategory) {
       result = result.filter(
-        (product) => product.category?.id === selectedCategory
+        (product) =>
+          String(product.category?.id) === selectedCategory
       );
     }
 
@@ -257,13 +334,18 @@ export default function KatalogPage() {
     sort,
   ]);
 
-  // Reset filter
+  // RESET FILTER
   function handleResetFilter() {
     setSearch("");
     setSelectedCategory("");
     setMinPrice("");
     setMaxPrice("");
     setSort("default");
+    setSelectedProductSlug("");
+    setDetailProduct(null);
+    setFilterOpen(false);
+
+    window.history.pushState({}, "", "/katalog");
   }
 
   const activeFilterCount = [
@@ -276,7 +358,7 @@ export default function KatalogPage() {
   const sidebarProps = {
     categories,
     selectedCategory,
-    onCategoryChange: setSelectedCategory,
+    onCategoryChange: handleCategoryChange,
     minPrice,
     maxPrice,
     onMinChange: setMinPrice,
@@ -286,21 +368,26 @@ export default function KatalogPage() {
     onReset: handleResetFilter,
   };
 
+  // TUNGGU URL DAN MASTER KATEGORI
+  if (!urlReady) {
+    return (
+      <main className="min-h-screen bg-[#FFFCFB]">
+        <div className="py-24 text-center">
+          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-[#FEE2E2] border-t-[#DC2626]" />
+          <p className="mt-4 text-sm text-gray-500">
+            Memuat halaman...
+          </p>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-screen bg-[#FFFCFB]">
       <div className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-12">
 
-        {/* TUNGGU URL SELESAI DIBACA */}
-        {!urlReady ? (
-          <div className="py-24 text-center">
-            <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-[#FEE2E2] border-t-[#DC2626]" />
-            <p className="mt-4 text-sm text-gray-500">
-              Memuat halaman...
-            </p>
-          </div>
-        ) : selectedProductSlug ? (
-
-          /* HALAMAN DETAIL PRODUK */
+        {/* DETAIL PRODUK */}
+        {selectedProductSlug ? (
           loadingDetail ? (
             <div className="py-24 text-center">
               <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-[#FEE2E2] border-t-[#DC2626]" />
@@ -309,18 +396,19 @@ export default function KatalogPage() {
               </p>
             </div>
           ) : detailProduct ? (
-<ProductDetail
-  product={detailProduct}
-  onBack={handleBackToCatalog}
-  relatedProducts={products
-    .filter(
-      (item) =>
-        item.category?.id === detailProduct.category?.id &&
-        item.id !== detailProduct.id
-    )
-    .slice(0, 4)}
-  onProductClick={handleProductClick}
-/>
+            <ProductDetail
+              product={detailProduct}
+              onBack={handleBackToCatalog}
+              relatedProducts={products
+                .filter(
+                  (item) =>
+                    String(item.category?.id) ===
+                      String(detailProduct.category?.id) &&
+                    item.id !== detailProduct.id
+                )
+                .slice(0, 4)}
+              onProductClick={handleProductClick}
+            />
           ) : (
             <div className="rounded-2xl border border-[#FEE2E2] bg-white p-10 text-center">
               <p className="text-xl font-semibold text-gray-800">
@@ -340,9 +428,8 @@ export default function KatalogPage() {
             </div>
           )
         ) : (
-
-          /* HALAMAN KATALOG */
           <>
+            {/* HEADER */}
             <CatalogHeader
               search={search}
               onSearchChange={setSearch}
@@ -354,6 +441,7 @@ export default function KatalogPage() {
               </div>
             )}
 
+            {/* KATALOG */}
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
 
               {/* SIDEBAR DESKTOP */}
@@ -361,7 +449,7 @@ export default function KatalogPage() {
                 <CatalogSidebar {...sidebarProps} />
               </aside>
 
-              {/* KONTEN KATALOG */}
+              {/* KONTEN PRODUK */}
               <section className="min-w-0">
 
                 {/* TOOLBAR MOBILE */}
@@ -427,7 +515,6 @@ export default function KatalogPage() {
       {filterOpen && !selectedProductSlug && (
         <div className="fixed inset-0 z-[100] lg:hidden">
 
-          {/* BACKDROP */}
           <button
             type="button"
             aria-label="Tutup filter"
@@ -435,7 +522,6 @@ export default function KatalogPage() {
             className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
           />
 
-          {/* PANEL */}
           <div className="absolute inset-x-0 bottom-0 max-h-[88dvh] animate-[slideUp_0.3s_ease-out] overflow-y-auto rounded-t-[24px] bg-[#FFFCFB] shadow-2xl">
 
             {/* HEADER DRAWER */}
@@ -470,12 +556,12 @@ export default function KatalogPage() {
               </button>
             </div>
 
-            {/* FILTER CONTENT */}
+            {/* FILTER */}
             <div className="p-4">
               <CatalogSidebar {...sidebarProps} />
             </div>
 
-            {/* FOOTER DRAWER */}
+            {/* FOOTER */}
             <div className="sticky bottom-0 border-t border-[#FEE2E2] bg-white p-4">
               <div className="flex gap-3">
                 <button
@@ -512,5 +598,21 @@ export default function KatalogPage() {
         }
       `}</style>
     </main>
+  );
+}
+
+export default function KatalogPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-[#FFFCFB]">
+          <div className="py-24 text-center text-sm text-gray-500">
+            Memuat katalog...
+          </div>
+        </main>
+      }
+    >
+      <KatalogPageContent />
+    </Suspense>
   );
 }

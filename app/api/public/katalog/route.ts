@@ -26,11 +26,12 @@ function formatProduct(product: any) {
     slug: product.slug,
     description: product.description,
     category: product.category
-      ? {
-          id: product.category.id,
-          name: product.category.name,
-        }
-      : null,
+  ? {
+      id: product.category.id,
+      name: product.category.name,
+      slug: product.category.slug,
+    }
+  : null,
     image:
       product.images?.find((image: any) => image.isPrimary)?.imageUrl ||
       product.images?.[0]?.imageUrl ||
@@ -49,12 +50,13 @@ export async function GET(request: NextRequest) {
     const slug = searchParams.get("produk");
 
     const includeData = {
-      category: {
-        select: {
-          id: true,
-          name: true,
-        },
-      },
+ category: {
+  select: {
+    id: true,
+    name: true,
+    slug: true,
+  },
+},
       images: {
         orderBy: {
           isPrimary: "desc" as const,
